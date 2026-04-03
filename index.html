@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TradingAgents - A股智能分析</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+:root {
+  --void: #06080c;
+  --abyss: #0b0f16;
+  --surface: #10151f;
+  --elevated: #161d2b;
+  --elevated-2: #1c2536;
+  --ridge: #232e42;
+  --ridge-light: #2d3b54;
+  --txt: #d8dce6;
+  --txt-2: #8892a6;
+  --txt-3: #505c74;
+  --amber: #f0a830;
+  --amber-dim: rgba(240,168,48,0.10);
+  --amber-glow: rgba(240,168,48,0.25);
+  --cyan: #38d9f5;
+  --cyan-dim: rgba(56,217,245,0.08);
+  --green: #2ddf6c;
+  --green-dim: rgba(45,223,108,0.10);
+  --red: #f43860;
+  --red-dim: rgba(244,56,96,0.10);
+  --gold: #e8c547;
+  --gold-dim: rgba(232,197,71,0.10);
+  --mono: 'IBM Plex Mono', 'Menlo', monospace;
+  --serif: 'Noto Serif SC', 'Georgia', serif;
+  --sans: 'Noto Sans SC', system-ui, sans-serif;
+  --r: 8px;
+  --r-sm: 4px;
+}
+
+*,*::before,*::after { margin:0; padding:0; box-sizing:border-box; }
+
+html {
+  height: 100%;
+  background: var(--void);
+  color: var(--txt);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  min-height: 100%;
+  background: var(--void);
+  overflow-x: hidden;
+}
+
+/* === BACKGROUND GRID === */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(240,168,48,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(240,168,48,0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events: none;
+  z-index: 0;
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(240,168,48,0.04), transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* === NOISE TEXTURE === */
+.noise {
+  position: fixed;
+  inset: 0;
+  opacity: 0.35;
+  pointer-events: none;
+  z-index: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 128px 128px;
+}
+
+/* === HEADER BAR === */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  height: 52px;
+  background: rgba(11,15,22,0.85);
+  -webkit-backdrop-filter: blur(20px) saturate(1.2);
+  backdrop-filter: blur(20px) saturate(1.2);
+  border-bottom: 1px solid var(--ridge);
+}
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.brand-mark {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, var(--amber), #d4941a);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--void);
+  letter-spacing: -0.5px;
+  box-shadow: 0 0 20px rgba(240,168,48,0.2);
+}
+.brand-name {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--txt);
+  letter-spacing: 0.5px;
+}
+.brand-tag {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 500;
+  color: var(--amber);
+  background: var(--amber-dim);
+  padding: 2px 7px;
+  border-radius: 3px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--txt-3);
+}
+.live-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px rgba(45,223,108,0.5);
+  animation: blink 2.5s ease infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+/* === CONTAINER === */
+.container {
+  position: relative;
+  z-index: 1;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 20px 80px;
+}
+
+/* === COMMAND BAR === */
+.cmd-bar {
+  background: var(--surface);
+  border: 1px solid var(--ridge);
+  border-radius: var(--r);
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.cmd-bar::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--amber), var(--cyan), transparent);
+  opacity: 0.6;
+}
+.cmd-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.cmd-field { display:flex; flex-direction:column; gap:5px; }
+.cmd-field label {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--txt-3);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+.cmd-field input {
+  background: var(--abyss);
+  border: 1px solid var(--ridge);
+  border-radius: var(--r-sm);
+  padding: 10px 14px;
+  color: var(--amber);
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 600;
+  width: 160px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  -webkit-appearance: none;
+}
+.cmd-field input:focus {
+  border-color: var(--amber);
+  box-shadow: 0 0 0 3px var(--amber-dim), inset 0 0 12px rgba(240,168,48,0.04);
+}
+.cmd-field input::placeholder { color: var(--txt-3); font-weight: 400; font-size: 14px; }
+.cmd-field input#tradeDate { width: 150px; font-size: 14px; color: var(--txt-2); }
+
+.btn-go {
+  height: 44px;
+  padding: 0 32px;
+  background: linear-gradient(135deg, var(--amber), #cc8e1a);
+  color: var(--void);
+  border: none;
+  border-radius: var(--r-sm);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+  position: relative;
+  box-shadow: 0 4px 16px rgba(240,168,48,0.2);
+}
+.btn-go:hover { filter: brightness(1.1); box-shadow: 0 6px 24px rgba(240,168,48,0.3); transform: translateY(-1px); }
+.btn-go:active { transform: translateY(0); }
+.btn-go:disabled { opacity: 0.4; cursor: not-allowed; filter: none; transform: none; box-shadow: none; }
+.btn-go .spin {
+  display: none;
+  width: 14px; height: 14px;
+  border: 2px solid rgba(6,8,12,0.3);
+  border-top-color: var(--void);
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.btn-go.loading .spin { display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.hotkeys {
+  display: flex;
+  gap: 6px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.hotkey {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 5px 12px;
+  background: var(--abyss);
+  border: 1px solid var(--ridge);
+  border-radius: var(--r-sm);
+  color: var(--txt-2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.hotkey:hover { border-color: var(--amber); color: var(--amber); background: var(--amber-dim); }
+
+/* === ERROR === */
+.err-bar {
+  display: none;
+  background: var(--red-dim);
+  border: 1px solid rgba(244,56,96,0.25);
+  border-left: 3px solid var(--red);
+  border-radius: var(--r-sm);
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: var(--red);
+  font-family: var(--mono);
+}
+.err-bar.visible { display: block; }
+
+/* === PROGRESS TRACKER === */
+.tracker {
+  display: none;
+  background: var(--surface);
+  border: 1px solid var(--ridge);
+  border-radius: var(--r);
+  padding: 20px 24px;
+  margin-bottom: 20px;
+}
+.tracker.visible { display: block; }
+.tracker-steps {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.ts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.ts-dot {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--ridge);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--txt-3);
+  flex-shrink: 0;
+  transition: all 0.4s;
+  position: relative;
+}
+.ts.running .ts-dot {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  box-shadow: 0 0 14px rgba(56,217,245,0.35);
+  animation: pulse-glow 1.8s ease infinite;
+}
+.ts.done .ts-dot {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--void);
+  box-shadow: 0 0 8px rgba(45,223,108,0.3);
+}
+.ts.done .ts-dot::after {
+  content: '\2713';
+  font-size: 14px;
+  font-weight: 700;
+}
+.ts.done .ts-dot span { display: none; }
+@keyframes pulse-glow {
+  0%,100% { box-shadow: 0 0 8px rgba(56,217,245,0.2); }
+  50% { box-shadow: 0 0 22px rgba(56,217,245,0.5); }
+}
+.ts-name {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--txt-3);
+  transition: color 0.3s;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ts.running .ts-name { color: var(--cyan); }
+.ts.done .ts-name { color: var(--green); }
+.ts-line {
+  width: 20px;
+  height: 2px;
+  background: var(--ridge);
+  flex-shrink: 0;
+  transition: background 0.4s;
+}
+.ts-line.lit { background: var(--green); }
+.tracker-msg {
+  margin-top: 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--txt-3);
+  min-height: 18px;
+}
+
+/* === RESULTS === */
+.results {
+  display: none;
+  gap: 16px;
+}
+.results.visible {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.rcard {
+  background: var(--surface);
+  border: 1px solid var(--ridge);
+  border-radius: var(--r);
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(16px);
+  animation: slide-up 0.5s ease forwards;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.rcard:hover {
+  border-color: var(--ridge-light);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+.rcard.span { grid-column: 1 / -1; }
+@keyframes slide-up { to { opacity:1; transform:translateY(0); } }
+
+.rcard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--ridge);
+}
+.rcard-head h3 {
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--txt);
+}
+.rcard-ico {
+  width: 24px; height: 24px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+.rcard-ico.tech { background: var(--cyan-dim); color: var(--cyan); }
+.rcard-ico.fund { background: rgba(168,130,255,0.10); color: #b8a0ff; }
+.rcard-ico.sent { background: var(--gold-dim); color: var(--gold); }
+.rcard-ico.deci { background: var(--amber-dim); color: var(--amber); }
+.rcard-ico.exec { background: var(--green-dim); color: var(--green); }
+
+.rcard-body {
+  padding: 18px;
+  max-height: 420px;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--txt-2);
+  scrollbar-width: thin;
+  scrollbar-color: var(--ridge) transparent;
+}
+.rcard-body::-webkit-scrollbar { width: 4px; }
+.rcard-body::-webkit-scrollbar-thumb { background: var(--ridge); border-radius: 2px; }
+
+/* === MARKDOWN === */
+.rcard-body h1,.rcard-body h2,.rcard-body h3,.rcard-body h4 {
+  color: var(--txt);
+  font-family: var(--serif);
+  margin: 14px 0 6px;
+  font-weight: 600;
+}
+.rcard-body h1 { font-size: 16px; }
+.rcard-body h2 { font-size: 15px; }
+.rcard-body h3 { font-size: 14px; }
+.rcard-body p { margin-bottom: 8px; }
+.rcard-body strong { color: var(--txt); }
+.rcard-body em { color: var(--amber); font-style: normal; }
+.rcard-body ul,.rcard-body ol { padding-left: 18px; margin-bottom: 10px; }
+.rcard-body li { margin-bottom: 3px; }
+.rcard-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.rcard-body th,.rcard-body td {
+  padding: 7px 10px;
+  border: 1px solid var(--ridge);
+  text-align: left;
+}
+.rcard-body th { background: var(--abyss); color: var(--amber); font-weight: 600; }
+.rcard-body code {
+  background: var(--abyss);
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--cyan);
+}
+.rcard-body pre {
+  background: var(--abyss);
+  padding: 14px;
+  border-radius: var(--r-sm);
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  margin: 10px 0;
+  white-space: pre-wrap;
+  border: 1px solid var(--ridge);
+}
+
+/* === SIGNAL BADGE === */
+.sig-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 5px 16px;
+  border-radius: var(--r-sm);
+  letter-spacing: 1px;
+}
+.sig-badge.BUY {
+  background: var(--green-dim);
+  color: var(--green);
+  box-shadow: 0 0 16px rgba(45,223,108,0.15);
+  border: 1px solid rgba(45,223,108,0.2);
+}
+.sig-badge.SELL {
+  background: var(--red-dim);
+  color: var(--red);
+  box-shadow: 0 0 16px rgba(244,56,96,0.15);
+  border: 1px solid rgba(244,56,96,0.2);
+}
+.sig-badge.HOLD {
+  background: var(--gold-dim);
+  color: var(--gold);
+  box-shadow: 0 0 16px rgba(232,197,71,0.15);
+  border: 1px solid rgba(232,197,71,0.2);
+}
+.portfolio-text {
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  color: var(--txt-2);
+  line-height: 1.7;
+}
+
+/* === WELCOME === */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 70px 20px 40px;
+  text-align: center;
+}
+.welcome-glyph {
+  width: 72px; height: 72px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--amber-dim), var(--cyan-dim));
+  border: 1px solid var(--ridge);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  margin-bottom: 24px;
+  position: relative;
+}
+.welcome-glyph::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 24px;
+  border: 1px solid var(--ridge);
+  opacity: 0.4;
+}
+.welcome h2 {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  background: linear-gradient(135deg, var(--txt), var(--amber));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.welcome p {
+  color: var(--txt-3);
+  font-size: 13px;
+  max-width: 380px;
+  line-height: 1.8;
+}
+
+/* === HISTORY PANEL === */
+.hist-panel {
+  margin-top: 24px;
+  background: var(--surface);
+  border: 1px solid var(--ridge);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+.hist-head {
+  display: flex;
+  align-items: center;
+  padding: 14px 18px;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  border-bottom: 1px solid var(--ridge);
+  transition: background 0.15s;
+}
+.hist-head:hover { background: var(--elevated); }
+.hist-title {
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 600;
+  flex: 1;
+}
+.hist-count {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--amber-dim);
+  color: var(--amber);
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-right: 10px;
+}
+.hist-arrow {
+  font-size: 10px;
+  color: var(--txt-3);
+  transition: transform 0.25s;
+}
+.hist-arrow.shut { transform: rotate(-90deg); }
+.hist-body {
+  max-height: 360px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ridge) transparent;
+}
+.hist-body.shut { display: none; }
+.hist-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--txt-3);
+  font-size: 12px;
+  font-family: var(--mono);
+}
+.hist-list { padding: 6px; }
+.hi {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.hi:hover { background: var(--elevated); }
+.hi-code {
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--amber);
+  min-width: 68px;
+}
+.hi-sig {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 3px;
+}
+.hi-sig.signal-BUY { background: var(--green-dim); color: var(--green); }
+.hi-sig.signal-SELL { background: var(--red-dim); color: var(--red); }
+.hi-sig.signal-HOLD { background: var(--gold-dim); color: var(--gold); }
+.hi-meta {
+  flex: 1;
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--txt-3);
+}
+
+/* desktop sidebar placeholder — we keep it hidden and use inline history */
+.sidebar { display: none; }
+
+/* === SCROLLBAR GLOBAL === */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--ridge); border-radius: 3px; }
+
+/* === RESPONSIVE === */
+@media (max-width: 640px) {
+  .topbar { padding: 0 14px; height: 48px; }
+  .brand-name { font-size: 15px; }
+  .brand-tag { display: none; }
+  .container { padding: 16px 12px 60px; }
+  .cmd-bar { padding: 16px; }
+  .cmd-row { flex-wrap: wrap; }
+  .cmd-field input { width: 100%; }
+  .cmd-field { flex: 1; min-width: 120px; }
+  .btn-go { width: 100%; height: 48px; font-size: 14px; }
+  .results.visible { grid-template-columns: 1fr; }
+  .tracker-steps { flex-wrap: wrap; gap: 4px; }
+  .ts-line { width: 10px; }
+  .ts-name { font-size: 10px; }
+  .rcard-body { max-height: none; }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .results.visible { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="noise"></div>
+
+<!-- Top Bar -->
+<header class="topbar">
+  <div class="topbar-left">
+    <div class="brand-mark">TA</div>
+    <span class="brand-name">TradingAgents</span>
+    <span class="brand-tag">A-SHARE</span>
+  </div>
+  <div class="topbar-right">
+    <span class="live-dot"></span>
+    <span id="clock"></span>
+  </div>
+</header>
+
+<!-- Hidden sidebar kept for API compat -->
+<aside class="sidebar">
+  <div id="historyList"><div id="historyEmpty" style="display:block"></div></div>
+</aside>
+
+<div class="container">
+  <!-- Command Bar -->
+  <div class="cmd-bar">
+    <div class="cmd-row">
+      <div class="cmd-field">
+        <label>股票代码</label>
+        <input type="text" id="stockCode" placeholder="600519" maxlength="6" autocomplete="off" inputmode="numeric">
+      </div>
+      <div class="cmd-field">
+        <label>分析日期</label>
+        <input type="text" id="tradeDate" placeholder="2025-04-02" maxlength="10" autocomplete="off">
+      </div>
+      <button class="btn-go" id="btnAnalyze" onclick="startAnalysis()">
+        <span class="spin"></span>
+        <span class="btn-label">开始分析</span>
+      </button>
+    </div>
+    <div class="hotkeys">
+      <span class="hotkey" onclick="quickPick('600519')">600519 茅台</span>
+      <span class="hotkey" onclick="quickPick('000001')">000001 平安</span>
+      <span class="hotkey" onclick="quickPick('300750')">300750 宁德</span>
+      <span class="hotkey" onclick="quickPick('601318')">601318 国寿</span>
+      <span class="hotkey" onclick="quickPick('000858')">000858 五粮液</span>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="err-bar" id="errorBanner"></div>
+
+  <!-- Progress -->
+  <div class="tracker" id="progressPanel">
+    <div class="tracker-steps">
+      <div class="ts" id="step-data"><div class="ts-dot"><span>1</span></div><div class="ts-name">数据获取</div></div>
+      <div class="ts-line" id="conn-1"></div>
+      <div class="ts" id="step-market"><div class="ts-dot"><span>2</span></div><div class="ts-name">技术分析</div></div>
+      <div class="ts-line" id="conn-2"></div>
+      <div class="ts" id="step-fundamental"><div class="ts-dot"><span>3</span></div><div class="ts-name">基本面</div></div>
+      <div class="ts-line" id="conn-3"></div>
+      <div class="ts" id="step-sentiment"><div class="ts-dot"><span>4</span></div><div class="ts-name">舆情</div></div>
+      <div class="ts-line" id="conn-4"></div>
+      <div class="ts" id="step-decision"><div class="ts-dot"><span>5</span></div><div class="ts-name">决策</div></div>
+    </div>
+    <div class="tracker-msg" id="progressMsg"></div>
+  </div>
+
+  <!-- Results -->
+  <div class="results" id="resultsGrid"></div>
+
+  <!-- Welcome -->
+  <div class="welcome" id="welcomeState">
+    <div class="welcome-glyph">&#x1F4CA;</div>
+    <h2>A股智能分析终端</h2>
+    <p>输入股票代码，AI 将自动执行技术分析、基本面分析、舆情分析，并给出交易建议</p>
+  </div>
+
+  <!-- History -->
+  <div class="hist-panel" id="mobileHistory">
+    <div class="hist-head" onclick="toggleHistory()">
+      <span class="hist-title">分析记录</span>
+      <span class="hist-count" id="historyCount">0</span>
+      <span class="hist-arrow" id="historyArrow">&#9660;</span>
+    </div>
+    <div class="hist-body" id="mobileHistoryBody">
+      <div class="hist-empty" id="mobileHistoryEmpty">暂无记录 — 完成一次分析后将显示于此</div>
+      <div class="hist-list" id="mobileHistoryList"></div>
+    </div>
+  </div>
+</div>
+<script>
+// === Clock ===
+function updateClock() {
+  var now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleDateString('zh-CN') + ' ' + now.toLocaleTimeString('zh-CN', {hour12: false});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// Default date
+document.getElementById('tradeDate').value = new Date().toISOString().split('T')[0];
+
+function quickPick(code) {
+  document.getElementById('stockCode').value = code;
+  document.getElementById('stockCode').focus();
+}
+
+document.getElementById('stockCode').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') startAnalysis();
+});
+
+// === Steps ===
+var STEPS = ['data', 'market', 'fundamental', 'sentiment', 'decision'];
+var STEP_INDEX = {};
+STEPS.forEach(function(s, i) { STEP_INDEX[s] = i; });
+
+function resetSteps() {
+  STEPS.forEach(function(s) {
+    document.getElementById('step-' + s).className = 'ts';
+  });
+  for (var i = 1; i <= 4; i++) {
+    document.getElementById('conn-' + i).className = 'ts-line';
+  }
+}
+
+function updateStep(step, status) {
+  var el = document.getElementById('step-' + step);
+  if (!el) return;
+  el.className = 'ts ' + status;
+  var idx = STEP_INDEX[step];
+  if (status === 'done' && idx < 4) {
+    document.getElementById('conn-' + (idx + 1)).className = 'ts-line lit';
+  }
+}
+
+// === Cards ===
+var CARD_CONFIG = {
+  market: { title: '技术分析报告', ico: 'tech', letter: 'T' },
+  fundamental: { title: '基本面分析', ico: 'fund', letter: 'F' },
+  sentiment: { title: '舆情分析', ico: 'sent', letter: 'S' },
+  decision: { title: '综合决策', ico: 'deci', letter: 'D' },
+};
+
+function createReportCard(section, content, signal) {
+  var cfg = CARD_CONFIG[section];
+  if (!cfg) return '';
+  var isDecision = section === 'decision';
+  var spanCls = isDecision ? ' span' : '';
+  var badge = '';
+  if (isDecision && signal) {
+    var label = signal === 'BUY' ? '买入' : signal === 'SELL' ? '卖出' : '持有';
+    badge = '<span class="sig-badge ' + signal + '">' + label + ' ' + signal + '</span>';
+  }
+  var html = '';
+  try { html = marked.parse(content); } catch(e) { html = content.replace(/\n/g, '<br>'); }
+  return '<div class="rcard' + spanCls + '" style="animation-delay:' + (STEP_INDEX[section] * 0.12) + 's">' +
+    '<div class="rcard-head"><h3><span class="rcard-ico ' + cfg.ico + '">' + cfg.letter + '</span>' + cfg.title + '</h3>' + badge + '</div>' +
+    '<div class="rcard-body">' + html + '</div></div>';
+}
+
+function createTradeCard(tradeResult, portfolio) {
+  return '<div class="rcard span" style="animation-delay:0.6s">' +
+    '<div class="rcard-head"><h3><span class="rcard-ico exec">$</span>交易执行</h3></div>' +
+    '<div class="rcard-body"><p style="margin-bottom:12px;color:var(--txt)">' + tradeResult + '</p>' +
+    '<pre class="portfolio-text">' + (portfolio || '') + '</pre></div></div>';
+}
+
+// === API Base ===
+// The mule.page proxy caches HTML and blocks API paths.
+// Use the muleusercontent URL for direct API access.
+var API_BASE = 'https://8080-imnwlxf9dj5b9l61l75gr.computer.muleusercontent.com';
+
+// If we're already on the real server, use relative paths
+if (window.location.hostname === 'localhost' ||
+    window.location.hostname.indexOf('muleusercontent.com') !== -1) {
+  API_BASE = '';
+}
+
+function apiGet(path, onDone) {
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', API_BASE + path, true);
+  xhr.setRequestHeader('Accept', 'application/json');
+  xhr.onload = function() {
+    try { onDone(null, JSON.parse(xhr.responseText)); }
+    catch(e) { onDone('解析失败'); }
+  };
+  xhr.onerror = function() { onDone('网络错误'); };
+  xhr.timeout = 60000;
+  xhr.ontimeout = function() { onDone('请求超时'); };
+  xhr.send();
+}
+
+// === Analysis ===
+var pollTimer = null;
+var currentSessionId = null;
+
+function showResults(data) {
+  var grid = document.getElementById('resultsGrid');
+  var html = '';
+  html += createReportCard('market', data.market_report || '', null);
+  html += createReportCard('fundamental', data.fundamental_report || '', null);
+  html += createReportCard('sentiment', data.sentiment_report || '', null);
+  html += createReportCard('decision', data.decision_report || '', data.signal);
+  html += createTradeCard(data.trade_result, data.portfolio);
+  grid.innerHTML = html;
+  grid.classList.add('visible');
+  STEPS.forEach(function(s) { updateStep(s, 'done'); });
+  document.getElementById('progressMsg').textContent = '分析完成';
+  resetButton();
+  loadHistory();
+}
+
+function startPolling(sessionId) {
+  if (pollTimer) clearInterval(pollTimer);
+  var count = 0;
+  document.getElementById('progressMsg').textContent = '正在分析中，请耐心等待…';
+  pollTimer = setInterval(function() {
+    count++;
+    if (count >= 2) updateStep('data', 'done');
+    if (count >= 8) { updateStep('market', 'running'); document.getElementById('progressMsg').textContent = 'AI 深度分析中…'; }
+    if (count >= 15) updateStep('market', 'done');
+    if (count >= 16) updateStep('fundamental', 'running');
+    if (count >= 22) updateStep('fundamental', 'done');
+    if (count >= 23) updateStep('sentiment', 'running');
+    if (count >= 28) updateStep('sentiment', 'done');
+    if (count >= 29) updateStep('decision', 'running');
+
+    apiGet('/api/result/' + sessionId, function(err, data) {
+      if (err) return;
+      if (data && data.market_report) {
+        clearInterval(pollTimer); pollTimer = null;
+        showResults(data);
+      } else if (data && data.status === 'error') {
+        clearInterval(pollTimer); pollTimer = null;
+        showError('分析失败，请重试');
+        resetButton();
+      }
+    });
+    if (count > 100) {
+      clearInterval(pollTimer); pollTimer = null;
+      showError('分析超时，请重试');
+      resetButton();
+    }
+  }, 3000);
+}
+
+
+
+function startAnalysis() {
+  var stockCode = (document.getElementById('stockCode').value || '').replace(/[^0-9]/g, '') || '600519';
+  var tradeDate = (document.getElementById('tradeDate').value || '').replace(/[^0-9\-]/g, '') || '';
+  var btn = document.getElementById('btnAnalyze');
+
+  if (stockCode.length !== 6) { showError('股票代码必须为6位数字'); return; }
+
+  hideError();
+  btn.classList.add('loading');
+  btn.disabled = true;
+  document.getElementById('welcomeState').style.display = 'none';
+  document.getElementById('progressPanel').classList.add('visible');
+  document.getElementById('resultsGrid').classList.remove('visible');
+  document.getElementById('resultsGrid').innerHTML = '';
+  document.getElementById('progressMsg').textContent = '正在初始化…';
+  resetSteps();
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+
+  var url = '/api/analyze/stream?stock_code=' + encodeURIComponent(stockCode);
+  if (tradeDate) url += '&trade_date=' + encodeURIComponent(tradeDate);
+
+  apiGet(url, function(err, result) {
+    if (err) { showError(err); resetButton(); return; }
+    if (result && result.error) { showError(result.error); resetButton(); return; }
+    if (result && result.session_id) {
+      currentSessionId = result.session_id;
+      startPolling(result.session_id);
+    } else {
+      showError('服务器返回异常'); resetButton();
+    }
+  });
+}
+
+function resetButton() {
+  var btn = document.getElementById('btnAnalyze');
+  btn.classList.remove('loading');
+  btn.disabled = false;
+}
+function showError(msg) {
+  var el = document.getElementById('errorBanner');
+  el.textContent = msg;
+  el.classList.add('visible');
+}
+function hideError() {
+  document.getElementById('errorBanner').classList.remove('visible');
+}
+
+// === History ===
+function toggleHistory() {
+  var body = document.getElementById('mobileHistoryBody');
+  var arrow = document.getElementById('historyArrow');
+  body.classList.toggle('shut');
+  arrow.classList.toggle('shut');
+}
+
+function loadHistory() {
+  apiGet('/api/history', function(err, items) {
+    if (err || !items || !items.length) {
+      document.getElementById('historyCount').textContent = '0';
+      document.getElementById('mobileHistoryEmpty').style.display = 'block';
+      document.getElementById('mobileHistoryList').innerHTML = '';
+      return;
+    }
+    document.getElementById('historyCount').textContent = items.length;
+    document.getElementById('mobileHistoryEmpty').style.display = 'none';
+    document.getElementById('mobileHistoryList').innerHTML = items.map(function(item) {
+      return '<div class="hi" onclick="loadResult(\'' + item.id + '\')">' +
+        '<span class="hi-code">' + item.stock + '</span>' +
+        '<span class="hi-sig signal-' + item.signal + '">' + item.signal + '</span>' +
+        '<span class="hi-meta">' + item.date + ' ' + item.timestamp + '</span>' +
+      '</div>';
+    }).join('');
+  });
+}
+
+function loadResult(sessionId) {
+  apiGet('/api/result/' + sessionId, function(err, data) {
+    if (err || !data || !data.market_report) return;
+    document.getElementById('welcomeState').style.display = 'none';
+    document.getElementById('progressPanel').classList.remove('visible');
+    showResults(data);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
+
+loadHistory();
+</script>
+</body>
+</html>
